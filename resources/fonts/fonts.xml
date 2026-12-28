@@ -1,0 +1,9 @@
+<fonts>
+    <font id="Clock" filename="clock.fnt" antialias="true" />
+    <font id="Calendar" filename="calendar_font.fnt" antialias="true" />
+    <font id="Seal" filename="seal_font.fnt" antialias="true" />
+    <font id="Metrics" filename="metrics.fnt" antialias="true" />
+    <font id="Fine" filename="fine.fnt" antialias="true" />
+    <font id="Temperature" filename="temperature.fnt" antialias="true" />
+    <font id="Ornaments" filename="ornaments.fnt" antialias="true" />
+</fonts>
