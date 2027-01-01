@@ -1,39 +1,18 @@
 import Toybox.Lang;
 import Toybox.Weather;
 
-//! Current weather snapshot and display-safe wind direction mapping.
+//! Display-safe wind direction and weather glyph mapping.
 module EnvironmentData {
-    function snapshot() as Dictionary {
-        var current = Weather.getCurrentConditions();
-        if (current == null) {
-            return {
-                :condition => null,
-                :temperatureC => null,
-                :highTemperatureC => null,
-                :lowTemperatureC => null,
-                :windSpeedMps => null,
-                :windDirectionDeg => null
-            };
-        }
-        return {
-            :condition => current.condition,
-            :temperatureC => current.temperature,
-            :highTemperatureC => current.highTemperature,
-            :lowTemperatureC => current.lowTemperature,
-            :windSpeedMps => current.windSpeed,
-            :windDirectionDeg => current.windBearing
-        };
-    }
+    const DIRECTIONS as Array<String> = ["北", "東北", "東", "東南", "南", "西南", "西", "西北"];
 
     function directionText(bearing as Number?) as String {
         if (bearing == null) { return "--"; }
-        var names = ["北", "東北", "東", "東南", "南", "西南", "西", "西北"];
         var normalized = (bearing % 360 + 360) % 360;
-        return names[((normalized + 22.5) / 45).toNumber() % 8];
+        return DIRECTIONS[((normalized + 22) / 45) % 8];
     }
 
     function conditionIcon(condition as Number?) as String {
-        if (condition == null) { return "云"; }
+        if (condition == null) { return ""; }
         switch (condition) {
             case Weather.CONDITION_CLEAR:
             case Weather.CONDITION_PARTLY_CLEAR:
@@ -70,6 +49,7 @@ module EnvironmentData {
             case Weather.CONDITION_LIGHT_SNOW:
             case Weather.CONDITION_HEAVY_SNOW:
             case Weather.CONDITION_CHANCE_OF_SNOW:
+            case Weather.CONDITION_CLOUDY_CHANCE_OF_SNOW:
             case Weather.CONDITION_FLURRIES:
             case Weather.CONDITION_FREEZING_RAIN:
             case Weather.CONDITION_SLEET:
@@ -96,7 +76,7 @@ module EnvironmentData {
             case Weather.CONDITION_CLOUDY_CHANCE_OF_RAIN_SNOW:
                 return "雨";
             default:
-                return "云";
+                return "";
         }
     }
 }

@@ -2,37 +2,22 @@ import Toybox.ActivityMonitor;
 import Toybox.Lang;
 import Toybox.SensorHistory;
 
-//! Latest body metrics and current-day activity totals.
+//! Only request the most recent sample; never scan the full history on wake.
 module BodyData {
-    function snapshot() as Dictionary {
-        var activity = ActivityMonitor.getInfo();
-        var heartRate = null as Number?;
-        var iterator = ActivityMonitor.getHeartRateHistory(1, true);
-        var sample = iterator.next();
-        if (sample != null) {
-            var rate = sample.heartRate;
-            if (rate != ActivityMonitor.INVALID_HR_SAMPLE) { heartRate = rate; }
-        }
+    function heartRate() as Number? {
+        var sample = ActivityMonitor.getHeartRateHistory(1, true).next();
+        if (sample == null || sample.heartRate == ActivityMonitor.INVALID_HR_SAMPLE) { return null; }
+        return sample.heartRate;
+    }
 
-        var bodyBattery = null as Number?;
-        if ((Toybox has :SensorHistory) && (SensorHistory has :getBodyBatteryHistory)) {
-            var bodyIterator = SensorHistory.getBodyBatteryHistory({
-                :period => 1,
-                :order => SensorHistory.ORDER_NEWEST_FIRST
-            });
-            var bodySample = bodyIterator.next();
-            if (bodySample != null) {
-                var value = bodySample.data;
-                if (value != null) { bodyBattery = value.toNumber(); }
-            }
-        }
-
-        return {
-            :heartRateBpm => heartRate,
-            :steps => activity.steps,
-            :goal => activity.stepGoal,
-            :caloriesKcal => activity.calories,
-            :bodyBattery => bodyBattery
-        };
+    function bodyBattery() as Number? {
+        if (!(Toybox has :SensorHistory) || !(SensorHistory has :getBodyBatteryHistory)) { return null; }
+        var sample = SensorHistory.getBodyBatteryHistory({
+            :period => 1,
+            :order => SensorHistory.ORDER_NEWEST_FIRST
+        }).next();
+        if (sample == null) { return null; }
+        var value = sample.data;
+        return value == null ? null : value.toNumber();
     }
 }

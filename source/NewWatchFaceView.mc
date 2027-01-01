@@ -1,6 +1,6 @@
 import Toybox.Graphics;
 import Toybox.Lang;
-import Toybox.System;
+import Toybox.Time;
 import Toybox.WatchUi;
 
 //! Venu 4 41 mm: all positions and glyphs are authored at 390 x 390.
@@ -50,16 +50,16 @@ class NewWatchFaceView extends WatchUi.WatchFace {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
         if (_sleeping && !FaceSettings.alwaysOn) { return; }
-        var clock = System.getClockTime();
-        _data.update(clock, _sleeping);
+        var now = Time.now();
+        _data.update(now, _sleeping);
         if (_sleeping) {
             // Non-overlapping 74 px bands: no continuously illuminated pixels.
-            drawClock(dc, clock.min % 2 == 0 ? 152 : 238, 0x716B60, 0x716B60);
+            drawClock(dc, _data.evenMinute ? 152 : 238, 0x716B60, 0x716B60);
             return;
         }
         drawHeader(dc);
         drawClock(dc, 194, IVORY, FaceSettings.accent);
-        drawStampAndPeriod(dc, clock.sec);
+        drawStampAndPeriod(dc, _data.second);
         drawActivity(dc);
     }
 
@@ -100,7 +100,7 @@ class NewWatchFaceView extends WatchUi.WatchFace {
             dc.setColor(FaceSettings.rule, Graphics.COLOR_TRANSPARENT);
             dc.drawLine(327, 196, 357, 196);
             dc.setColor(PAPER, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(342, 203, _metrics, second.format("%02d"), CENTER);
+            dc.drawText(342, 203, _metrics, DataText.TWO_DIGITS[second], CENTER);
         }
     }
 
@@ -109,23 +109,28 @@ class NewWatchFaceView extends WatchUi.WatchFace {
         dc.fillCircle(122, 264, 1);
         dc.fillCircle(195, 264, 1);
         dc.fillCircle(268, 264, 1);
-        dc.setColor(FaceSettings.muted, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(88, 284, _art, "回", Graphics.TEXT_JUSTIFY_LEFT);
+        if (_data.progress < 188) {
+            dc.setColor(FaceSettings.muted, Graphics.COLOR_TRANSPARENT);
+            dc.drawText(88, 284, _art, "回", Graphics.TEXT_JUSTIFY_LEFT);
+        }
         dc.setColor(FaceSettings.accent, Graphics.COLOR_TRANSPARENT);
-        if (_data.progress > 0) {
+        if (_data.progress == 188) {
+            dc.drawText(88, 284, _art, "回", Graphics.TEXT_JUSTIFY_LEFT);
+        } else if (_data.progress > 0) {
             dc.setClip(88, 296, _data.progress, 16);
             dc.drawText(88, 284, _art, "回", Graphics.TEXT_JUSTIFY_LEFT);
             dc.clearClip();
         }
         dc.drawText(85, 249, _seal, _data.pillars[0], CENTER);
         dc.drawText(158, 249, _seal, _data.pillars[1], CENTER);
-        dc.drawText(232, 249, _seal, _data.pillars[2], CENTER);
         dc.drawText(305, 249, _seal, _data.pillars[3], CENTER);
         dc.drawText(68, 284, _art, "步", CENTER);
         dc.drawText(92, 316, _art, "心", CENTER);
         dc.drawText(157, 316, _art, "火", CENTER);
         dc.drawText(266, 316, _art, "气", CENTER);
         dc.setColor(PAPER, Graphics.COLOR_TRANSPARENT);
+        // 年 · 月 · 日 · 时 — distinguish the day from the solar year.
+        dc.drawText(232, 249, _seal, _data.pillars[2], CENTER);
         dc.drawText(310, _data.compactSteps ? 295 : 292,
             _data.compactSteps ? _fine : _metrics, _data.steps, CENTER);
         dc.drawText(122, 324, _metrics, _data.heartRate, CENTER);

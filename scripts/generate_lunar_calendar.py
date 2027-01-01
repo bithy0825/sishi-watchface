@@ -55,6 +55,9 @@ def main() -> None:
         month_masks.append(mask)
         leap_months.append(leap)
 
+    # The last lunar year also needs its following New Year to detect 除夕.
+    cny_offsets.append(civil_day(cny_dates[-1]))
+
     def array(name: str, values: list[int]) -> str:
         rows = []
         for start in range(0, len(values), 10):
@@ -76,12 +79,7 @@ module LunarData {
     const MONTH_NAMES as Array<String> = ["正月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "冬月", "臘月"];
     const NUMBERS as Array<String> = ["一", "二", "三", "四", "五", "六", "七", "八", "九"];
 
-    function info(moment as Time.Moment) as Dictionary {
-        var civil = Gregorian.info(moment, Time.FORMAT_SHORT);
-        var year = civil.year as Number;
-        var month = civil.month as Number;
-        var day = civil.day as Number;
-        var civilDay = BaziData.civilDayNumber(year, month, day);
+    function info(year as Number, civilDay as Number) as Dictionary {
         var lunarYear = year;
         if (civilDay < CNY_DAYS[year - FIRST_LUNAR_YEAR]) { lunarYear -= 1; }
         var yearIndex = lunarYear - FIRST_LUNAR_YEAR;
@@ -120,12 +118,10 @@ module LunarData {
         return prefix + MONTH_NAMES[month - 1] + dayName(info[:day] as Number);
     }
 
-    function festival(info as Dictionary, moment as Time.Moment) as String? {
+    function festival(info as Dictionary) as String? {
         var yearIndex = info[:yearIndex] as Number;
         if ((info[:civilDay] as Number) + 1 == CNY_DAYS[yearIndex + 1]) { return "除夕"; }
         if (info[:leap] as Boolean) { return null; }
-        if (SolarTermData.isTermDay(moment, 7)) { return "清明"; }
-        if (SolarTermData.isTermDay(new Time.Moment(moment.value() + 86400), 7)) { return "寒食"; }
 
         var key = (info[:month] as Number) * 32 + (info[:day] as Number);
         switch (key) {
@@ -145,16 +141,26 @@ module LunarData {
         }
     }
 
-    function displayText(moment as Time.Moment) as String {
-        var lunar = info(moment);
-        var festivalName = festival(lunar, moment);
+    function displayText(civil as Gregorian.Info, civilDay as Number) as String {
+        var year = civil.year as Number;
+        // Solar observances apply during leap lunar months too. Compare local
+        // calendar days instead of adding 86400 seconds across a DST change.
+        if (civil.month == 4) {
+            var index = (year - SolarTermData.FIRST_YEAR) * 24 + 6;
+            var qingming = new Time.Moment(SolarTermData.EVENTS[index]);
+            var difference = (Gregorian.info(qingming, Time.FORMAT_SHORT).day as Number) - (civil.day as Number);
+            if (difference == 0) { return "清明"; }
+            if (difference == 1) { return "寒食"; }
+        }
+        var lunar = info(year, civilDay);
+        var festivalName = festival(lunar);
         return festivalName == null ? format(lunar) : festivalName;
     }
 }
 """
     output = ROOT / "source" / "LunarData.mc"
     output.write_text(source, encoding="utf-8")
-    print(f"Generated {len(cny_offsets)} lunar years: {output}")
+    print(f"Generated {len(month_masks)} lunar years: {output}")
 
 
 if __name__ == "__main__":
