@@ -123,14 +123,13 @@ class NewWatchFaceView extends WatchUi.WatchFace {
         }
         dc.drawText(85, 249, _seal, _data.pillars[0], CENTER);
         dc.drawText(158, 249, _seal, _data.pillars[1], CENTER);
+        dc.drawText(232, 249, _seal, _data.pillars[2], CENTER);
         dc.drawText(305, 249, _seal, _data.pillars[3], CENTER);
         dc.drawText(68, 284, _art, "步", CENTER);
         dc.drawText(92, 316, _art, "心", CENTER);
         dc.drawText(157, 316, _art, "火", CENTER);
         dc.drawText(266, 316, _art, "气", CENTER);
         dc.setColor(PAPER, Graphics.COLOR_TRANSPARENT);
-        // 年 · 月 · 日 · 时 — distinguish the day from the solar year.
-        dc.drawText(232, 249, _seal, _data.pillars[2], CENTER);
         dc.drawText(310, _data.compactSteps ? 295 : 292,
             _data.compactSteps ? _fine : _metrics, _data.steps, CENTER);
         dc.drawText(122, 324, _metrics, _data.heartRate, CENTER);
